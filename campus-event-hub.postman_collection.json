@@ -1,10 +1,10 @@
 {
   "info": {
-    "_postman_id": "c9d4615f-6ad5-432f-9f6f-2aa9fbfdf89f",
+    "_postman_id": "e051f902-f0bb-4980-a582-86e70e7b3568",
     "name": "Campus Event Hub API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60406596",
-    "_collection_link": "https://go.postman.co/collection/60406596-c9d4615f-6ad5-432f-9f6f-2aa9fbfdf89f?source=collection_link"
+    "_exporter_id": "60806252",
+    "_collection_link": "https://go.postman.co/collection/60806252-e051f902-f0bb-4980-a582-86e70e7b3568?source=collection_link"
   },
   "item": [
     {
@@ -49,6 +49,62 @@
       "response": []
     },
     {
+      "name": "GET Persistence Test - Verify Event",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const event = pm.response.json();",
+              "const savedId = pm.collectionVariables.get(\"persistenceEventId\");",
+              "",
+              "pm.test(\"Event ID matches the created event\", function () {",
+              "    pm.expect(savedId).to.exist;",
+              "    pm.expect(event.id).to.eql(Number(savedId));",
+              "});",
+              "",
+              "pm.test(\"Event title is preserved\", function () {",
+              "    pm.expect(event.title).to.eql(\"Database Persistence Test\");",
+              "});",
+              "",
+              "pm.test(\"Event date is preserved\", function () {",
+              "    pm.expect(event.date).to.eql(\"2026-12-20T00:00:00.000Z\");",
+              "});",
+              "",
+              "pm.test(\"Event description is preserved\", function () {",
+              "    pm.expect(event.description).to.eql(",
+              "        \"Testing event persistence after server restart.\"",
+              "    );",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/events/{{persistenceEventId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "events",
+            "{{persistenceEventId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "POST Create Event",
       "request": {
         "method": "POST",
@@ -56,6 +112,67 @@
         "body": {
           "mode": "raw",
           "raw": "{\r\n  \"title\": \"QA Test Event\",\r\n  \"date\": \"2026-12-01\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/events",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            "api",
+            "events"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST Persistence Test - Create Event",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"persistenceEventId\");",
+              "",
+              "pm.test(\"Status code is 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const event = pm.response.json();",
+              "",
+              "pm.test(\"Event created successfully\", function () {",
+              "    pm.expect(event.title).to.eql(\"Database Persistence Test\");",
+              "});",
+              "",
+              "pm.test(\"Created event has a valid ID\", function () {",
+              "    pm.expect(event.id).to.be.a(\"number\");",
+              "    pm.expect(event.id).to.be.above(0);",
+              "});",
+              "",
+              "if (pm.response.code === 201 &&",
+              "    event.title === \"Database Persistence Test\" &&",
+              "    Number.isInteger(event.id) && event.id > 0) {",
+              "    pm.collectionVariables.set(\"persistenceEventId\", event.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"title\": \"Database Persistence Test\",\r\n  \"date\": \"2026-12-20\",\r\n  \"description\": \"Testing event persistence after server restart.\",\r\n  \"organizerId\": 1\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -127,6 +244,12 @@
         }
       },
       "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "persistenceEventId",
+      "value": ""
     }
   ]
 }
