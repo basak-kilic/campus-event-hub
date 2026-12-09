@@ -1,3 +1,6 @@
+
+const { PrismaClient } = require("@prisma/client");
+const prisma = new PrismaClient();
 const express = require("express");
 const cors = require("cors");
 
@@ -12,67 +15,51 @@ app.use((req, res, next) => {
   next();
 });
 
-// In-memory data
-let events = [
-  {
-    id: 1,
-    title: "Web Dev Workshop",
-    date: "Oct 24, 2026",
-    description: "Learn modern HTML & CSS responsive design basics."
-  },
-  {
-    id: 2,
-    title: "Gaming Night",
-    date: "Oct 28, 2026",
-    description: "Esports tournaments and multiplayer party games."
-  },
-  {
-    id: 3,
-    title: "Career & Internship Talk",
-    date: "Nov 02, 2026",
-    description: "Insights on agile software methodologies and tech roles."
-  },
-  {
-    id: 4,
-    title: "AI & Cloud Meetup",
-    date: "Nov 06, 2026",
-    description: "Hands-on session with cloud deployments and web APIs."
-  }
-];
+
 
 // GET all events
-app.get("/api/events", (req, res) => {
-  res.json(events);
+app.get("/api/events", async (req, res) => {
+  try {
+    const events = await prisma.event.findMany({
+      orderBy: { date: "asc" },
+    });
+    res.json(events);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch events" });
+  }
 });
 
 // GET single event by ID
-app.get("/api/events/:id", (req, res) => {
+app.get("/api/events/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const event = events.find((e) => e.id === id);
-
+  const event = await prisma.event.findUnique({ where: { id } });
   if (!event) {
     return res.status(404).json({ error: "Event not found" });
   }
   res.json(event);
 });
-app.post("/api/events", (req, res) => {
+app.post("/api/events", async (req, res) => {
   const { title, date, description } = req.body;
 
   if (!title || !date) {
     return res.status(400).json({ error: "title and date are required" });
   }
 
-  const newEvent = {
-    id: Date.now(),
-    title,
-    date,
-    description: description ?? ""
-  };
-
-  events.push(newEvent);
-  return res.status(201).json(newEvent);
+  try {
+    const event = await prisma.event.create({
+      data: {
+        title,
+        date: new Date(date),
+        ...(description !== undefined ? { description } : {}),
+      },
+    });
+    res.status(201).json(event);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create event" });
+  }
 });
-
 app.put("/api/events/:id", (req, res) => {
   const id = Number(req.params.id);
   const event = events.find((item) => item.id === id);
