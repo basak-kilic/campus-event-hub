@@ -16,7 +16,10 @@
     "express": "^5.3.0"
   },
   "devDependencies": {
-    "prisma": "^6.19.3"
+    "@mermaid-js/mermaid-cli": "^11.17.1",
+    "prisma": "^6.19.3",
+    "prisma-erd-generator": "^3.2.1",
+    "puppeteer": "^25.19.0"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
