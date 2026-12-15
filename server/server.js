@@ -1,27 +1,20 @@
-
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
 const express = require("express");
 const cors = require("cors");
+const { PrismaClient } = require("@prisma/client");
 
 const app = express();
+const prisma = new PrismaClient();
 const PORT = 3000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
-app.use((req, res, next) => {
-  console.log(`${req.method} ${req.url}`);
-  next();
-});
 
-
-
-// GET all events
+// 1. GET /api/events - Tüm etkinlikleri listele
 app.get("/api/events", async (req, res) => {
   try {
     const events = await prisma.event.findMany({
-      orderBy: { date: "asc" },
+      orderBy: { id: "asc" },
+      include: { organizer: true }
     });
     res.json(events);
   } catch (err) {
@@ -30,63 +23,105 @@ app.get("/api/events", async (req, res) => {
   }
 });
 
-// GET single event by ID
+// 2. GET /api/events/:id - Tek etkinliğin detayını getir
 app.get("/api/events/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const event = await prisma.event.findUnique({ where: { id } });
-  if (!event) {
-    return res.status(404).json({ error: "Event not found" });
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ error: "Invalid event ID" });
   }
-  res.json(event);
+
+  try {
+    const event = await prisma.event.findUnique({
+      where: { id },
+      include: { organizer: true }
+    });
+    if (!event) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    res.json(event);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch event" });
+  }
 });
+
+// 3. POST /api/events - Yeni etkinlik oluştur
 app.post("/api/events", async (req, res) => {
   const { title, date, description } = req.body;
 
-  if (!title || !date) {
+  if (!title || !title.trim() || !date) {
     return res.status(400).json({ error: "title and date are required" });
   }
 
   try {
-    const event = await prisma.event.create({
+    const admin = await prisma.user.findFirst();
+    const newEvent = await prisma.event.create({
       data: {
-        title,
+        title: title.trim(),
         date: new Date(date),
-        ...(description !== undefined ? { description } : {}),
-      },
+        description: description ? description.trim() : null,
+        organizerId: admin ? admin.id : null
+      }
     });
-    res.status(201).json(event);
+    res.status(201).json(newEvent);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to create event" });
   }
 });
-app.put("/api/events/:id", (req, res) => {
+
+// 4. PUT /api/events/:id - Mevcut etkinliği güncelle (Edit sayfası için)
+app.put("/api/events/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const event = events.find((item) => item.id === id);
-
-  if (!event) {
-    return res.status(404).json({ error: "Event not found" });
-  }
-
   const { title, date, description } = req.body;
-  if (title !== undefined) event.title = title;
-  if (date !== undefined) event.date = date;
-  if (description !== undefined) event.description = description;
 
-  return res.json(event);
-});
-
-app.delete("/api/events/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const exists = events.some((item) => item.id === id);
-
-  if (!exists) {
-    return res.status(404).json({ error: "Event not found" });
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ error: "Invalid event ID" });
+  }
+  if (!title || !title.trim() || !date) {
+    return res.status(400).json({ error: "title and date are required" });
   }
 
-  events = events.filter((item) => item.id !== id);
-  return res.status(204).end();
+  try {
+    const updatedEvent = await prisma.event.update({
+      where: { id },
+      data: {
+        title: title.trim(),
+        date: new Date(date),
+        description: description !== undefined ? description.trim() : null
+      }
+    });
+    res.json(updatedEvent);
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    console.error(err);
+    res.status(500).json({ error: "Failed to update event" });
+  }
 });
+
+// 5. DELETE /api/events/:id - Etkinliği sil
+app.delete("/api/events/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ error: "Invalid event ID" });
+  }
+
+  try {
+    await prisma.event.delete({
+      where: { id }
+    });
+    res.status(204).send();
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    console.error(err);
+    res.status(500).json({ error: "Failed to delete event" });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
