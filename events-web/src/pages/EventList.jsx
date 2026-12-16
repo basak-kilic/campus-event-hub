@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getEvents, deleteEvent } from "../services/api";
 
@@ -24,7 +24,7 @@ export default function EventList() {
         }
       } catch (err) {
         if (isMounted) {
-          setError(err?.message || "Etkinlikler yüklenirken bir hata oluştu.");
+          setError(err?.message || "An error occurred while loading events.");
         }
       } finally {
         if (isMounted) {
@@ -47,7 +47,7 @@ export default function EventList() {
       await deleteEvent(id);
       setEvents((prev) => prev.filter((event) => event.id !== id));
     } catch (err) {
-      setError(err?.message || "Etkinlik silinirken bir hata oluştu.");
+      setError(err?.message || "An error occurred while deleting the event.");
     } finally {
       setDeletingId(null);
     }
@@ -84,7 +84,7 @@ export default function EventList() {
           flexWrap: "wrap",
         }}
       >
-        <h1 style={{ margin: 0 }}>Etkinlikler</h1>
+        <h1 style={{ margin: 0 }}>Events</h1>
         <Link
           to="/events/new"
           style={{
@@ -96,7 +96,7 @@ export default function EventList() {
             fontWeight: 600,
           }}
         >
-          + Yeni Etkinlik Ekle
+          + Create New Event
         </Link>
       </div>
 
@@ -110,7 +110,7 @@ export default function EventList() {
       >
         <input
           type="text"
-          placeholder="Etkinlik başlığına göre ara..."
+          placeholder="Search by event title..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           style={{
@@ -132,20 +132,20 @@ export default function EventList() {
         >
           {categories.map((category) => (
             <option key={category} value={category}>
-              {category === "ALL" ? "Tüm Kategoriler" : category}
+              {category === "ALL" ? "All Categories" : category}
             </option>
           ))}
         </select>
       </div>
 
-      {loading && <p>Etkinlikler yükleniyor...</p>}
+      {loading && <p>Loading events...</p>}
 
       {!loading && error && (
         <p style={{ color: "#dc2626", fontWeight: 500 }}>{error}</p>
       )}
 
       {!loading && !error && filteredEvents.length === 0 && (
-        <p>Henüz etkinlik yok.</p>
+        <p>No events found.</p>
       )}
 
       {!loading && !error && filteredEvents.length > 0 && (
@@ -203,7 +203,7 @@ export default function EventList() {
                   marginTop: "8px",
                 }}
               >
-                <Link to={`/events/${event.id}`}>Detay</Link>
+                <Link to={`/events/${event.id}`}>Details</Link>
 
                 <button
                   type="button"
@@ -218,7 +218,7 @@ export default function EventList() {
                     cursor: "pointer",
                   }}
                 >
-                  {deletingId === event.id ? "Siliniyor..." : "Sil"}
+                  {deletingId === event.id ? "Deleting..." : "Delete"}
                 </button>
               </div>
             </div>

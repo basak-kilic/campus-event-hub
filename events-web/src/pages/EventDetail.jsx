@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { getEvent, deleteEvent } from "../services/api";
 
@@ -24,7 +24,7 @@ export default function EventDetail() {
         }
       } catch (err) {
         if (isMounted) {
-          setError(err.message || "Etkinlik detayları yüklenirken bir hata oluştu.");
+          setError(err.message || "An error occurred while loading event details.");
         }
       } finally {
         if (isMounted) {
@@ -42,7 +42,7 @@ export default function EventDetail() {
 
   const handleDelete = async () => {
     const confirmed = window.confirm(
-      `"${event?.title || "Bu"}" etkinliğini silmek istediğinize emin misiniz?`
+      `Are you sure you want to delete "${event?.title || "this event"}"?`
     );
     if (!confirmed) return;
 
@@ -51,7 +51,7 @@ export default function EventDetail() {
       await deleteEvent(id);
       navigate("/");
     } catch (err) {
-      alert(err.message || "Etkinlik silinirken bir hata oluştu.");
+      alert(err.message || "An error occurred while deleting the event.");
       setDeleting(false);
     }
   };
@@ -59,7 +59,7 @@ export default function EventDetail() {
   if (loading) {
     return (
       <div style={{ padding: "2rem", textAlign: "center" }}>
-        <p>Etkinlik detayları yükleniyor...</p>
+        <p>Loading event details...</p>
       </div>
     );
   }
@@ -67,8 +67,8 @@ export default function EventDetail() {
   if (error) {
     return (
       <div style={{ maxWidth: "800px", margin: "2rem auto", padding: "1.5rem" }}>
-        <p style={{ color: "crimson", marginBottom: "1rem" }}>Hata: {error}</p>
-        <Link to="/">← Ana Sayfaya Dön</Link>
+        <p style={{ color: "crimson", marginBottom: "1rem" }}>Error: {error}</p>
+        <Link to="/">← Back to Home</Link>
       </div>
     );
   }
@@ -76,8 +76,8 @@ export default function EventDetail() {
   if (!event) {
     return (
       <div style={{ maxWidth: "800px", margin: "2rem auto", padding: "1.5rem" }}>
-        <p style={{ marginBottom: "1rem" }}>Etkinlik bulunamadı.</p>
-        <Link to="/">← Ana Sayfaya Dön</Link>
+        <p style={{ marginBottom: "1rem" }}>Event not found.</p>
+        <Link to="/">← Back to Home</Link>
       </div>
     );
   }
@@ -85,7 +85,7 @@ export default function EventDetail() {
   return (
     <div style={{ maxWidth: "800px", margin: "2rem auto", padding: "1.5rem" }}>
       <div style={{ marginBottom: "1rem" }}>
-        <Link to="/">← Ana Sayfaya Dön</Link>
+        <Link to="/">← Back to Home</Link>
       </div>
 
       <article
@@ -131,7 +131,7 @@ export default function EventDetail() {
                 fontWeight: 500,
               }}
             >
-              Düzenle
+              Edit
             </Link>
 
             <button
@@ -148,7 +148,7 @@ export default function EventDetail() {
                 fontWeight: 500,
               }}
             >
-              {deleting ? "Siliniyor..." : "Sil"}
+              {deleting ? "Deleting..." : "Delete"}
             </button>
           </div>
         </div>
@@ -164,33 +164,36 @@ export default function EventDetail() {
           }}
         >
           <div>
-            <strong>Tarih:</strong>{" "}
-            {event.date ? new Date(event.date).toLocaleDateString("tr-TR") : "-"}
+            <strong>Date:</strong>{" "}
+            {event.date ? new Date(event.date).toLocaleDateString("en-GB") : "-"}
           </div>
           <div>
-            <strong>Saat:</strong> {event.time || "-"}
+            <strong>Time:</strong> {event.time || "-"}
           </div>
           <div>
-            <strong>Konum:</strong> {event.location || "-"}
+            <strong>Location:</strong> {event.location || "-"}
           </div>
           <div>
-            <strong>Düzenleyen:</strong> {event.organizer || "-"}
+            <strong>Organizer:</strong> {(typeof event.organizer === "object" ? event.organizer?.name : event.organizer) || "-"}
           </div>
           <div>
-            <strong>Kapasite:</strong> {event.capacity ?? "-"}
+            <strong>Capacity:</strong> {event.capacity ?? "-"}
           </div>
           <div>
-            <strong>Kayıtlı Katılımcı:</strong> {event.registered ?? 0}
+            <strong>Registered Participants:</strong> {event.registered ?? 0}
           </div>
         </div>
 
         <div>
-          <h3>Açıklama</h3>
+          <h3>Description</h3>
           <p style={{ lineHeight: 1.6, color: "#4a5568" }}>
-            {event.description || "Açıklama belirtilmemiş."}
+            {event.description || "No description provided."}
           </p>
         </div>
       </article>
     </div>
   );
 }
+
+
+
