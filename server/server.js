@@ -14,7 +14,8 @@ app.get("/api/events", async (req, res) => {
   try {
     const events = await prisma.event.findMany({
       orderBy: { id: "asc" },
-      include: { organizer: true }
+      include: { user: true }
+
     });
     res.json(events);
   } catch (err) {
@@ -33,7 +34,8 @@ app.get("/api/events/:id", async (req, res) => {
   try {
     const event = await prisma.event.findUnique({
       where: { id },
-      include: { organizer: true }
+      include: { user: true }
+
     });
     if (!event) {
       return res.status(404).json({ error: "Event not found" });
@@ -47,7 +49,17 @@ app.get("/api/events/:id", async (req, res) => {
 
 // 3. POST /api/events - Yeni etkinlik oluştur
 app.post("/api/events", async (req, res) => {
-  const { title, date, description } = req.body;
+  const {
+    title,
+    category,
+    date,
+    time,
+    location,
+    organizer,
+    capacity,
+    registered,
+    description
+  } = req.body;
 
   if (!title || !title.trim() || !date) {
     return res.status(400).json({ error: "title and date are required" });
@@ -58,7 +70,13 @@ app.post("/api/events", async (req, res) => {
     const newEvent = await prisma.event.create({
       data: {
         title: title.trim(),
+        category: category ? category.trim() : "Genel",
         date: new Date(date),
+        time: time ? time.trim() : "10:00",
+        location: location ? location.trim() : "Kampüs",
+        organizer: organizer ? organizer.trim() : "Öğrenci Topluluğu",
+        capacity: capacity !== undefined && capacity !== "" ? Number(capacity) : 50,
+        registered: registered !== undefined && registered !== "" ? Number(registered) : 0,
         description: description ? description.trim() : null,
         organizerId: admin ? admin.id : null
       }
@@ -73,7 +91,17 @@ app.post("/api/events", async (req, res) => {
 // 4. PUT /api/events/:id - Mevcut etkinliği güncelle (Edit sayfası için)
 app.put("/api/events/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const { title, date, description } = req.body;
+  const {
+    title,
+    category,
+    date,
+    time,
+    location,
+    organizer,
+    capacity,
+    registered,
+    description
+  } = req.body;
 
   if (Number.isNaN(id)) {
     return res.status(400).json({ error: "Invalid event ID" });
@@ -87,7 +115,13 @@ app.put("/api/events/:id", async (req, res) => {
       where: { id },
       data: {
         title: title.trim(),
+        category: category !== undefined ? category.trim() : undefined,
         date: new Date(date),
+        time: time !== undefined ? time.trim() : undefined,
+        location: location !== undefined ? location.trim() : undefined,
+        organizer: organizer !== undefined ? organizer.trim() : undefined,
+        capacity: capacity !== undefined && capacity !== "" ? Number(capacity) : undefined,
+        registered: registered !== undefined && registered !== "" ? Number(registered) : undefined,
         description: description !== undefined ? description.trim() : null
       }
     });
@@ -100,6 +134,7 @@ app.put("/api/events/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to update event" });
   }
 });
+
 
 // 5. DELETE /api/events/:id - Etkinliği sil
 app.delete("/api/events/:id", async (req, res) => {

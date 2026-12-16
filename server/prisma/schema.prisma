@@ -7,10 +7,6 @@ generator client {
   provider = "prisma-client-js"
 }
 
-generator erd {
-  provider = "prisma-erd-generator"
-  output   = "../../er-diagram.png"
-}
 
 datasource db {
   provider = "postgresql"
@@ -27,8 +23,15 @@ model User {
 model Event {
   id          Int      @id @default(autoincrement())
   title       String
+  category    String   @default("Genel")
   date        DateTime
+  time        String   @default("10:00")
+  location    String   @default("Kampüs")
+  organizer   String   @default("Öğrenci Topluluğu")
+  capacity    Int      @default(50)
+  registered  Int      @default(0)
   description String?
   organizerId Int?
-  organizer   User?    @relation(fields: [organizerId], references: [id])
+  user        User?    @relation(fields: [organizerId], references: [id])
+  createdAt   DateTime @default(now())
 }
