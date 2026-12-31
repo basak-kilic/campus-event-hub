@@ -2,6 +2,8 @@
 
 Full-stack Single Page Application (SPA) for listing, viewing, creating, updating, and deleting campus events, with JWT-based authentication, ownership authorization, automated backend tests, KVKK disclosure, and a TypeScript API layer. Developed for the **MIS 457 (Web-Based Application Programming)** course.
 
+**GitHub Repository:** https://github.com/basak-kilic/campus-event-hub.git
+
 ## Tech Stack
 
 - **Database:** PostgreSQL 17 (`campus_events` for development, `events_test` for testing)
