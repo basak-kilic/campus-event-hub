@@ -1,15 +1,24 @@
-import { BrowserRouter, Route, Routes, Link } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Link, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import EventList from "./pages/EventList";
 import EventDetail from "./pages/EventDetail";
 import EventForm from "./pages/EventForm";
 import LoginPage from "./pages/LoginPage";
+import KvkkPage from "./pages/KvkkPage";
+
+function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
 
 function AppShell() {
   const { isAuthenticated, user, logout } = useAuth();
 
   return (
-    <>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <nav
         style={{
           display: "flex",
@@ -35,6 +44,17 @@ function AppShell() {
         </Link>
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <Link
+            to="/kvkk"
+            style={{
+              color: "#cbd5e1",
+              fontSize: "14px",
+              textDecoration: "none",
+            }}
+          >
+            KVKK
+          </Link>
+
           {isAuthenticated ? (
             <>
               <span style={{ color: "#e2e8f0", fontSize: "14px" }}>
@@ -87,21 +107,52 @@ function AppShell() {
         </div>
       </nav>
 
-      <Routes>
-        <Route path="/" element={<EventList />} />
-        <Route path="/events" element={<EventList />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/events/new"
-          element={isAuthenticated ? <EventForm /> : <LoginPage />}
-        />
-        <Route path="/events/:id" element={<EventDetail />} />
-        <Route
-          path="/events/:id/edit"
-          element={isAuthenticated ? <EventForm /> : <LoginPage />}
-        />
-      </Routes>
-    </>
+      <main style={{ flex: 1 }}>
+        <Routes>
+          <Route path="/" element={<EventList />} />
+          <Route path="/events" element={<EventList />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/kvkk" element={<KvkkPage />} />
+          <Route
+            path="/events/new"
+            element={
+              <ProtectedRoute>
+                <EventForm />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/events/:id" element={<EventDetail />} />
+          <Route
+            path="/events/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EventForm />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </main>
+
+      <footer
+        style={{
+          textAlign: "center",
+          padding: "16px",
+          backgroundColor: "#1e293b",
+          borderTop: "1px solid #334155",
+          color: "#94a3b8",
+          fontSize: "13px",
+          marginTop: "32px",
+        }}
+      >
+        Campus Event Hub &copy; 2026 |{" "}
+        <Link
+          to="/kvkk"
+          style={{ color: "#60a5fa", textDecoration: "underline" }}
+        >
+          KVKK Aydınlatma Metni
+        </Link>
+      </footer>
+    </div>
   );
 }
 
