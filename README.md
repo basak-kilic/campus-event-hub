@@ -1,35 +1,55 @@
 # Campus Event Hub
 
-Full-stack Single Page Application (SPA) for listing, viewing, creating, updating, and deleting campus events. Developed for the **MIS 457 (Web-Based Application Programming)** course.
+Full-stack Single Page Application (SPA) for listing, viewing, creating, updating, and deleting campus events, with JWT-based authentication, ownership authorization, automated backend tests, KVKK disclosure, and a TypeScript API layer. Developed for the **MIS 457 (Web-Based Application Programming)** course.
 
 ## Tech Stack
 
-- **Database:** PostgreSQL 17
-- **ORM:** Prisma 6 (Prisma ORM)
-- **Backend:** Node.js, Express
-- **Frontend:** React, Vite, React Router
-- **API Layer:** Shared service module (`events-web/src/services/api.js`)
+- **Database:** PostgreSQL 17 (`campus_events` for development, `events_test` for testing)
+- **ORM:** Prisma 6 (`6.19.3`)
+- **Backend:** Node.js, Express 5, `bcryptjs`, `jsonwebtoken`, custom validation module (`server/validate.js`)
+- **Testing:** Vitest 5, Supertest, `dotenv-cli`
+- **Frontend:** React, Vite 8, React Router, TypeScript (`events-web/src/services/api.ts`)
+- **API Layer:** Shared TypeScript service module (`events-web/src/services/api.ts`)
 
 ## Project Structure
 
 ```text
 campus-event-hub/
-├── server/                 # Express + Prisma + PostgreSQL CRUD API
+├── server/                 # Express + Prisma + PostgreSQL API & Tests
 │   ├── prisma/
-│   │   ├── schema.prisma
+│   │   ├── migrations/
+│   │   │   ├── 20261208131130_init/
+│   │   │   ├── 20261216095339_add_event_details/
+│   │   │   └── 20261230181757_add_password/
+│   │   ├── schema.prisma   # User (with passwordHash) & Event models
 │   │   └── seed.js
-│   ├── server.js
-│   └── .env                # Local DB credentials (not tracked by Git)
+│   ├── tests/
+│   │   ├── events.test.js  # 5 API integration tests
+│   │   └── validate.test.js# 3 input validation tests
+│   ├── app.js              # Express app, auth middleware, validation & routes
+│   ├── server.js           # Server entry point (listens on port 3000)
+│   ├── validate.js         # Custom request validation module
+│   ├── vitest.config.mjs   # Vitest configuration (non-parallel test DB runs)
+│   ├── .env                # Local DB & JWT credentials (excluded from Git & zip)
+│   └── .env.test           # Test DB & JWT credentials (excluded from Git & zip)
 ├── events-web/             # React (Vite + React Router) SPA
 │   ├── src/
+│   │   ├── assets/
 │   │   ├── pages/
 │   │   │   ├── EventList.jsx
 │   │   │   ├── EventDetail.jsx
-│   │   │   └── EventForm.jsx
+│   │   │   ├── EventForm.jsx
+│   │   │   ├── LoginPage.jsx
+│   │   │   └── KvkkPage.jsx
 │   │   ├── services/
-│   │   │   └── api.js      # getEvents, getEvent, createEvent, updateEvent, deleteEvent
-│   │   └── App.jsx
-│   └── .env                # VITE_API_URL (not tracked by Git)
+│   │   │   └── api.ts      # Typed API service (converted from api.js)
+│   │   ├── App.css
+│   │   ├── App.jsx         # Routes, protected route redirects & layout
+│   │   ├── auth.jsx        # AuthContext / JWT session management
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── tsconfig.json
+│   └── .env                # VITE_API_URL (excluded from Git & zip)
 ├── er-diagram.png          # Updated PostgreSQL / Prisma ER diagram
 └── README.md
 ```
@@ -44,83 +64,8 @@ git pull origin main
 
 ### 2. Backend & Database (`server`)
 
-Ensure `server/.env` contains your local PostgreSQL connection string:
+Create `server/.env` with your local PostgreSQL connection string and JWT secret (do **not** commit `.env`):
 
 ```env
-DATABASE_URL="postgresql://USERNAME:PASSWORD@localhost:5432/DATABASE_NAME?schema=public"
-```
-
-Install dependencies, run migrations, seed sample data, and start the API server:
-
-```bash
-cd server
-npm install
-npx prisma migrate dev
-node prisma/seed.js
-node --watch server.js
-```
-
-Backend API runs on `http://localhost:3000/api`.
-
-### 3. Frontend React SPA (`events-web`)
-
-Open a new terminal, install dependencies, and create `events-web/.env`:
-
-```env
-VITE_API_URL=http://localhost:3000/api
-```
-
-Start the React development server:
-
-```bash
-cd events-web
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173` in your browser.
-
-> All API requests use the shared functions (`getEvents`, `getEvent`, `createEvent`, `updateEvent`, `deleteEvent`) in `events-web/src/services/api.js`.
-
-## Frontend Routes
-
-| Route | Component | Description |
-| --- | --- | --- |
-| `/` | `EventList.jsx` | Lists all events with title search, category filter, instant delete, and new-event link |
-| `/events/new` | `EventForm.jsx` | Form for creating a new event |
-| `/events/:id` | `EventDetail.jsx` | Shows all event fields (`title`, `category`, `date`, `time`, `location`, `organizer`, `capacity`, `registered`, `description`), edit link, and confirmed delete |
-| `/events/:id/edit` | `EventForm.jsx` | Form prefilled for editing an existing event |
-
-## API Endpoints
-
-| Method | Endpoint | Function in `api.js` | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/events` | `getEvents()` | Get all events |
-| `GET` | `/api/events/:id` | `getEvent(id)` | Get a single event |
-| `POST` | `/api/events` | `createEvent(data)` | Create a new event |
-| `PUT` | `/api/events/:id` | `updateEvent(id, data)` | Update an existing event |
-| `DELETE` | `/api/events/:id` | `deleteEvent(id)` | Delete an event |
-
-## ER Diagram
-
-![Campus Event Hub ER Diagram](./er-diagram.png)
-
-## End-to-End QA Summary
-
-Verified locally on `http://localhost:5173` with PostgreSQL 17 backend running:
-
-- Event listing, title search, and category filtering
-- Single event detail display (all 9 fields)
-- Creating, editing, and deleting events via React SPA
-- Data persistence across browser refresh (`F5`) from PostgreSQL
-- Centralized API calls via `events-web/src/services/api.js`
-
-## Team Members & Contributions
-
-| Step | Team Member | Role & Contributions |
-| --- | --- | --- |
-| 1 | Başak Kılıç | PostgreSQL 17 + Prisma 6 full CRUD backend integration, `events-web` React (Vite + React Router) setup, and `src/services/api.js` |
-| 2 | İrgenur Yıldırım | `EventList.jsx` — listing events with loading/error/empty states, title search, category filter, detail links, instant delete, and `/events/new` button |
-| 3 | İkranur Gültekin | `EventDetail.jsx` — single event detail page showing all 9 fields, home/edit links, confirmed delete, and navigation to `/` |
-| 4 | Tuğçenaz Kanyılmaz | `EventForm.jsx` & `App.jsx` — create/edit form using `useParams`, React Router configuration for all 4 routes, and shared Navbar |
-| 5 | Görkem Gökçe | End-to-end React SPA QA testing, updated `er-diagram.png`, `README.md` documentation, `.env`/`node_modules` Git check, and final `.zip` package |
+DATABASE_URL="postgresql://USERNAME:PASSWORD@localhost:5432/campus_events?schema=public"
+JWT_SECRET="
